@@ -11,8 +11,7 @@ permissions:
 
 jobs:
     test:
-        # Playwright 1.56 cannot install Chromium on ubuntu-latest (26.04).
-        runs-on: ubuntu-24.04
+        runs-on: ubuntu-latest
         steps:
             - name: Checkout
               uses: actions/checkout@v4
