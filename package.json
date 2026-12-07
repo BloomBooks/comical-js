@@ -22,6 +22,7 @@
     },
     "devDependencies": {
         "@babel/core": "7.12.10",
+        "@playwright/test": "1.56.1",
         "@storybook/html": "6.1.15",
         "@types/svg.js": "2.3.1",
         "babel-loader": "8.2.2",
@@ -49,6 +50,7 @@
         "We want to use a special package.json for the npm module we're making. That file is package-publish.json.": "//",
         "buildMin": "shx rm -rf dist/ && webpack --config webpack.config-prod.js",
         "build": "shx rm -rf dist/ && webpack",
+        "test": "pnpm run build && playwright test",
         "//publish-clean": "strips out the scripts, dependencies, etc and then does `npm publish`",
         "publish-clean": "clean-publish -- --provenance"
     },
