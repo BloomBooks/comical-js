@@ -82,6 +82,10 @@ Do this to launch a browser window in which you can see various examples of Comi
 Do this to create a `dist` directory with the current version of the files that are npm-published as part of Comical.js
 `pnpm build`
 
+Do this to build and run the automated tests, which drive Comical in headless Chromium with Playwright
+(the first time, `pnpm exec playwright install chromium` gets the browser)
+`pnpm test`
+
 ## Acknowledgements
 
 [paperjs](http://paperjs.org/)

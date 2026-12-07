@@ -14,6 +14,9 @@ importers:
             "@babel/core":
                 specifier: 7.12.10
                 version: 7.12.10
+            "@playwright/test":
+                specifier: 1.65.1
+                version: 1.65.1
             "@storybook/html":
                 specifier: 6.1.15
                 version: 6.1.15(@babel/core@7.12.10)(typescript@6.0.3)(webpack-cli@3.3.12)(webpack@4.44.2)
@@ -1026,6 +1029,14 @@ packages:
             }
         engines: { node: ">=10" }
         deprecated: This functionality has been moved to @npmcli/fs
+
+    "@playwright/test@1.65.1":
+        resolution:
+            {
+                integrity: sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==,
+            }
+        engines: { node: ">=20" }
+        hasBin: true
 
     "@popperjs/core@2.6.0":
         resolution:
@@ -6245,6 +6256,22 @@ packages:
             }
         engines: { node: ">=8" }
 
+    playwright-core@1.65.1:
+        resolution:
+            {
+                integrity: sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw==,
+            }
+        engines: { node: ">=20" }
+        hasBin: true
+
+    playwright@1.65.1:
+        resolution:
+            {
+                integrity: sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw==,
+            }
+        engines: { node: ">=20" }
+        hasBin: true
+
     please-upgrade-node@3.2.0:
         resolution:
             {
@@ -9148,6 +9175,10 @@ snapshots:
     "@npmcli/move-file@1.0.1":
         dependencies:
             mkdirp: 1.0.4
+
+    "@playwright/test@1.65.1":
+        dependencies:
+            playwright: 1.65.1
 
     "@popperjs/core@2.6.0": {}
 
@@ -12927,6 +12958,12 @@ snapshots:
     pkg-up@3.1.0:
         dependencies:
             find-up: 3.0.0
+
+    playwright-core@1.65.1: {}
+
+    playwright@1.65.1:
+        dependencies:
+            playwright-core: 1.65.1
 
     please-upgrade-node@3.2.0:
         dependencies:

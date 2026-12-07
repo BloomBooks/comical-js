@@ -4,3 +4,5 @@ dist
 build
 
 *.orig
+test-results
+playwright-report
