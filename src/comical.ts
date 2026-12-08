@@ -858,6 +858,10 @@ export class Comical {
             return position; // we can't improve things.
         }
 
+        // A bubble's family (its parent and children) is drawn as one shape, so a point in any
+        // of them is still inside it, even in a relative whose outline does not cross its own,
+        // such as a parent that wholly holds the child the point started in.
+        const family = Comical.findRelatives(bubble, true).map(relative => relative.content);
         let nearPoint = position; // the least distance we might move position
         // We will return a point along the line from position to farPoint,
         // generally as close to position as allowed.
@@ -883,7 +887,7 @@ export class Comical {
             // they do intersect and yet there's open space along the line closer to position.
             // But I think this is good enough. The user can always take control and position
             // the handle manually.)
-            if (newBubble && (newBubble === bubble || newBubble.outline.intersects(bubble.outline))) {
+            if (newBubble && (family.includes(newBubble.content) || newBubble.outline.intersects(bubble.outline))) {
                 nearPoint = newPoint;
             } else {
                 farPoint = newPoint;

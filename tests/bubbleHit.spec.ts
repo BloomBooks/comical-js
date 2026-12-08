@@ -109,3 +109,28 @@ test("getDrawnBubbleHit finds nothing where no bubble is drawn", async ({ page }
 
     expect(await bubbleFoundAt(page, "getDrawnBubbleHit", { x: 550, y: 420 })).toBeUndefined();
 });
+
+// Comical moves a tail's midpoint out of the bubbles it lands in. A parent and its children
+// are drawn as one shape, so a midpoint in a child that lies wholly inside its parent must end
+// up outside the parent too.
+test("movePointOutsideBubble moves a point in a child out of its parent as well", async ({ page }) => {
+    await setUpPage(page);
+
+    const result = await page.evaluate(
+        ([x, y]) => {
+            const comical = (window as any).ComicalJS.Comical;
+            const container = document.getElementById("container")!;
+            const child = document.getElementById("child")!;
+            // The bundle does not export paper.js, so borrow its Point from a bubble's outline.
+            const Point = comical.activeContainers.get(container).bubbleList[0].outline.position.constructor;
+            const start = new Point(x, y);
+            const moved = comical.movePointOutsideBubble(child, start, new Point(x, 440), start);
+            return { x: moved.x, y: moved.y, hit: comical.getBubbleHit(container, moved.x, moved.y)?.content.id };
+        },
+        [middleOfChild.x, middleOfChild.y] as const
+    );
+
+    // Sanity check: the point did move, down towards the bottom of the container.
+    expect(result.y).toBeGreaterThan(middleOfChild.y);
+    expect(result.hit).toBeUndefined();
+});
