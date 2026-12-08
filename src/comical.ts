@@ -371,8 +371,9 @@ export class Comical {
         }
     }
 
-    // Sorts an array of bubbles such that the highest level comes first
-    // Does an in-place sort
+    // Sorts an array of bubbles in place so that the one drawn in front comes first: the highest
+    // level first, and among bubbles at one level (a parent and its children share a level),
+    // the one whose content comes later in the document, which the browser paints in front.
     private static sortBubbleListTopLevelFirst(bubbleList: Bubble[]): void {
         bubbleList.sort((a, b) => {
             let levelA = a.getBubbleSpec().level;
@@ -385,8 +386,14 @@ export class Comical {
                 levelB = 0;
             }
 
-            // Sort in DESCENDING order, highest level first
-            return levelB - levelA;
+            if (levelA !== levelB) {
+                // Sort in DESCENDING order, highest level first
+                return levelB - levelA;
+            }
+            if (a.content === b.content) {
+                return 0;
+            }
+            return a.content.compareDocumentPosition(b.content) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : -1;
         });
     }
     // Get max level of elements in the same canvas as element
@@ -701,6 +708,30 @@ export class Comical {
         return bubbleList.find(bubble => bubble.isHitByPoint(new paper.Point(x, y)));
     }
 
+    // Returns the bubble whose drawing a click at the point (x, y) lands on: of the bubbles that
+    // Comical draws something for and that accept pointer events, the one drawn in front whose
+    // shape (not including its tails) holds the point. Returns undefined if there is none.
+    // Unlike getBubbleHit, this leaves out a transparent bubble (see Bubble.isTransparent): it
+    // draws nothing, so a click there lands on whatever shows through it.
+    // Note that this must be a point in real pixels (like MouseEvent.offsetX/Y), not scaled pixels,
+    // if some transform:scale has been applied to the Comical canvas.
+    public static getDrawnBubbleHit(parentContainer: HTMLElement, x: number, y: number): Bubble | undefined {
+        const containerData = Comical.activeContainers.get(parentContainer);
+        if (!containerData) {
+            return undefined;
+        }
+        const drawnBubbles = containerData.bubbleList.filter(bubble => {
+            if (bubble.isTransparent()) {
+                return false;
+            }
+            const cs = window.getComputedStyle(bubble.content);
+            return cs.display !== "none" && cs.pointerEvents !== "none";
+        });
+        Comical.sortBubbleListTopLevelFirst(drawnBubbles);
+        const point = new paper.Point(x, y);
+        return drawnBubbles.find(bubble => bubble.isHitByPoint(point));
+    }
+
     // Return the comical container that the element is part of (or undefined if it is
     // not part of any), along with the corresponding containerData.
     static comicalParentOf(element: HTMLElement): [HTMLElement | undefined, ContainerData | undefined] {
@@ -827,6 +858,10 @@ export class Comical {
             return position; // we can't improve things.
         }
 
+        // A bubble's family (its parent and children) is drawn as one shape, so a point in any
+        // of them is still inside it, even in a relative whose outline does not cross its own,
+        // such as a parent that wholly holds the child the point started in.
+        const family = Comical.findRelatives(bubble, true).map(relative => relative.content);
         let nearPoint = position; // the least distance we might move position
         // We will return a point along the line from position to farPoint,
         // generally as close to position as allowed.
@@ -852,7 +887,7 @@ export class Comical {
             // they do intersect and yet there's open space along the line closer to position.
             // But I think this is good enough. The user can always take control and position
             // the handle manually.)
-            if (newBubble && (newBubble === bubble || newBubble.outline.intersects(bubble.outline))) {
+            if (newBubble && (family.includes(newBubble.content) || newBubble.outline.intersects(bubble.outline))) {
                 nearPoint = newPoint;
             } else {
                 farPoint = newPoint;
