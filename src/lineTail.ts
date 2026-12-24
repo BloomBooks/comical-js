@@ -33,6 +33,9 @@ export class LineTail extends Tail {
             this.pathstroke.insertBelow(oldStroke);
             oldStroke.remove();
         }
+        if (this.clickAction) {
+            Comical.setItemOnClick(this.pathstroke, this.clickAction);
+        }
     }
 
     public makeShape(from: paper.Point): paper.Path {

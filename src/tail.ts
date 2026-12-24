@@ -98,12 +98,18 @@ export class Tail {
         // persistSpecChanges() AFTER calling this.
     }
 
-    adjustRoot(newRoot: paper.Point): void {
+    // Move the tail to start at newRoot. If the bubble's outline has changed size, the tail is
+    // drawn again even if the root has not moved, since a tail can start at the outline.
+    adjustRoot(newRoot: paper.Point, outlineChangedSize: boolean): void {
         const delta = newRoot.subtract(this.root!);
         if (Math.abs(delta.x) + Math.abs(delta.y) < 0.0001) {
             // hasn't moved; very likely adjustSize triggered by an irrelevant change to object;
             // We MUST NOT trigger the mutation observer again, or we get an infinte loop that
             // freezes the whole page.
+            // (Drawing the tail is safe, because it changes nothing that the observer watches.)
+            if (outlineChangedSize) {
+                this.makeShapes();
+            }
             return;
         }
         this.root = newRoot;

@@ -1,5 +1,5 @@
 import { test, expect, Page } from "@playwright/test";
-import * as path from "path";
+import { loadPageWithComical, waitUntilDrawn } from "./drawing";
 
 // Which bubble a point lands on, where bubbles overlap. Comical draws a higher level in front,
 // and among bubbles at one level (a parent and its children), the browser paints the one
@@ -24,8 +24,7 @@ const middleOfCaption = { x: 100, y: 180 };
 const middleOfUntouchable = { x: 410, y: 180 };
 
 async function setUpPage(page: Page) {
-    await page.setContent(pageHtml);
-    await page.addScriptTag({ path: path.join(__dirname, "..", "dist", "index.js") });
+    await loadPageWithComical(page, pageHtml);
     await page.evaluate(() => {
         const { Bubble, Comical } = (window as any).ComicalJS;
         const byId = (id: string) => document.getElementById(id)!;
@@ -45,12 +44,7 @@ async function setUpPage(page: Page) {
         Comical.stopEditing();
         Comical.startEditing([byId("container")]);
     });
-    // Shapes may be made asynchronously; wait until every bubble has one.
-    await page.waitForFunction(() => {
-        const comical = (window as any).ComicalJS.Comical;
-        const data = comical.activeContainers.get(document.getElementById("container"));
-        return data && data.batchInitializing === false;
-    });
+    await waitUntilDrawn(page);
 }
 
 // The id of the content of the bubble that the named Comical function finds at the point.

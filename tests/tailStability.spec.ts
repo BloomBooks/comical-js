@@ -1,5 +1,5 @@
 import { test, expect, Page } from "@playwright/test";
-import * as path from "path";
+import { loadPageWithComical, waitUntilDrawn } from "./drawing";
 
 // What one "visit" to a page leaves behind: each bubble's saved spec and the generated SVG.
 interface VisitResult {
@@ -22,8 +22,7 @@ const pageHtml = `
 </body></html>`;
 
 async function setUpPage(page: Page) {
-    await page.setContent(pageHtml);
-    await page.addScriptTag({ path: path.join(__dirname, "..", "dist", "index.js") });
+    await loadPageWithComical(page, pageHtml);
     await page.evaluate(() => {
         const { Bubble, Comical } = (window as any).ComicalJS;
         const byId = (id: string) => document.getElementById(id)!;
@@ -60,13 +59,7 @@ async function visit(page: Page): Promise<VisitResult> {
         container.querySelectorAll("svg.comical-generated").forEach(svg => svg.remove());
         (window as any).ComicalJS.Comical.startEditing([container]);
     });
-    // Tail adjustments may wait (on a timer) until every bubble has its outline.
-    // activeContainers is internal, but it is the only signal that drawing is finished.
-    await page.waitForFunction(() => {
-        const comical = (window as any).ComicalJS.Comical;
-        const data = comical.activeContainers.get(document.getElementById("container"));
-        return data && data.batchInitializing === false;
-    });
+    await waitUntilDrawn(page);
     return page.evaluate(() => {
         const container = document.getElementById("container")!;
         (window as any).ComicalJS.Comical.stopEditing();
