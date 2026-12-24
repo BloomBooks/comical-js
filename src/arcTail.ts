@@ -72,7 +72,8 @@ export class ArcTail extends CurveTail {
                 // choose the one closest to the root. We're going to get a bizarre
                 // tail that loops out of the bubble and back through it anyway,
                 // so better to have it start at the natural place.
-                intersections.sort((a, b) => a.curveOffset - b.curveOffset);
+                // (offset is along the whole path; curveOffset would start again at mid.)
+                intersections.sort((a, b) => a.offset - b.offset);
                 baseOfTail = intersections[0].point;
             } else {
                 console.assert(false, "bubble outline should be a path or a group with second element path");

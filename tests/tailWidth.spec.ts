@@ -11,18 +11,18 @@ const pageHtml = `
 </div>
 </body></html>`;
 
-// Draws a bubble of the given style that has a tail, and a child bubble. The default midpoint of the
-// tail is well outside every shape of bubble, because a tail is already narrow there.
-async function setUpPage(page: Page, style: string, midpoint = { midpointX: 400, midpointY: 205 }) {
+// Draws a bubble of the given style that has a tail, and a child bubble. The midpoint that
+// the tail has by default is well outside every shape of bubble, because a tail is already narrow there.
+async function setUpPage(page: Page, style: string, tail = {}) {
     await loadPageWithComical(page, pageHtml);
     await page.evaluate(
-        ([s, m]) => {
+        ([s, t]) => {
             const { Bubble, Comical } = (window as any).ComicalJS;
             const byId = (id: string) => document.getElementById(id)!;
             new Bubble(byId("parent")).setBubbleSpec({
                 version: "1.0",
                 style: s,
-                tails: [{ tipX: 460, tipY: 260, ...m, autoCurve: false }],
+                tails: [{ tipX: 460, tipY: 260, midpointX: 400, midpointY: 205, autoCurve: false, ...t }],
                 level: 1
             });
             // Like Bloom, make the child while Comical is editing the container. Editing it again
@@ -32,7 +32,7 @@ async function setUpPage(page: Page, style: string, midpoint = { midpointX: 400,
             Comical.stopEditing();
             Comical.startEditing([byId("container")]);
         },
-        [style, midpoint] as const
+        [style, tail] as const
     );
     await waitUntilDrawn(page);
 }
@@ -109,3 +109,39 @@ for (const style of ["speech", "ellipse", "circle", "caption-withTail"]) {
         expect(await widthOfTailAtOutline(page)).toBeGreaterThan(14);
     });
 }
+
+// This tail leaves the right side of the bubble, turns back at its midpoint, crosses the bubble's
+// bottom right corner, and ends below the bubble.
+test("a tail that crosses its bubble again starts where it first leaves the bubble", async ({ page }) => {
+    await setUpPage(page, "caption-withTail", { tipX: 250, tipY: 300, midpointX: 330, midpointY: 165 });
+
+    const middleOfBase = await page.evaluate(() => {
+        const data = (window as any).ComicalJS.Comical.activeContainers.get(document.getElementById("container"));
+        const tail = data.bubbleList.find((b: any) => b.content.id === "parent").tails[0].pathstroke;
+        return (tail.firstSegment.point.y + tail.lastSegment.point.y) / 2;
+    });
+
+    // It first leaves at about 164, and comes back in at about 217.
+    expect(middleOfBase).toBeLessThan(172);
+});
+
+test("clicking the line of a caption selects the caption after it shrinks around its center", async ({ page }) => {
+    await setUpPage(page, "caption");
+    const activeId = () => page.evaluate(() => (window as any).ComicalJS.Comical.activeBubble?.content.id);
+    await page.evaluate(() => {
+        document.getElementById("parent")!.style.cssText =
+            "position:absolute;left:126px;top:129px;width:120px;height:61px";
+    });
+    // Comical sees the new size through a mutation observer.
+    await page.waitForFunction(() => {
+        const data = (window as any).ComicalJS.Comical.activeContainers.get(document.getElementById("container"));
+        return data.bubbleList.find((b: any) => b.content.id === "parent").outline.bounds.width < 200;
+    });
+    await page.evaluate(() => (window as any).ComicalJS.Comical.activateElement(document.getElementById("child")));
+    expect(await activeId()).toBe("child");
+
+    // A point on the line from the center (186, 159.5) to the tip (460, 260).
+    await page.mouse.click(400, 238);
+
+    expect(await activeId()).toBe("parent");
+});
