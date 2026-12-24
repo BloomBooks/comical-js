@@ -724,6 +724,7 @@ export class Bubble {
             }, 100);
             return;
         }
+        const oldOutlineSize = this.outline?.bounds.size.clone();
         if (
             this.shapeIsComputed &&
             Math.abs(contentWidth - this.oldContentWidth) + Math.abs(contentHeight - this.oldContentHeight) > 0.001
@@ -762,13 +763,18 @@ export class Bubble {
                 this.shadowShape.position = this.outline.position.add(this.spec.shadowOffset || 0);
             }
         }
+        const outlineSize = this.outline?.bounds.size;
+        const outlineChangedSize =
+            Math.abs((outlineSize?.width ?? 0) - (oldOutlineSize?.width ?? 0)) +
+                Math.abs((outlineSize?.height ?? 0) - (oldOutlineSize?.height ?? 0)) >
+            0.001;
         // Enhance: I think we could extract from this a method updateTailSpec
         // which loops over all the tails and if any tail's spec doesn't match the tail,
         // it turns off the mutation observer while updating the spec to match.
         // Such a method would be useful for updating the spec when the tail is dragged,
         // and perhaps for other things.
         this.tails.forEach(tail => {
-            tail.adjustRoot(contentCenter);
+            tail.adjustRoot(contentCenter, outlineChangedSize);
         });
         // Now, look for a child whose joiner should be our center, and adjust that.
         const child = Comical.findChild(this);

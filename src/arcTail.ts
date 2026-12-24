@@ -5,6 +5,9 @@ import { activateLayer } from "./utilities";
 import { CurveTail } from "./curveTail";
 import { Comical } from "./comical";
 
+// Bubbles whose outline is all points, so that a piece of it is no good as the base of a tail.
+const stylesWithSpikyOutline = ["shout", "pointedArcs"];
+
 // An ArcTail is currently our default: a tail that is an arc from the tip through a third
 // control point, mid, which can also be dragged.
 export class ArcTail extends CurveTail {
@@ -33,18 +36,19 @@ export class ArcTail extends CurveTail {
         activateLayer(this.lowerLayer);
 
         const tailWidth = 18; // width of tail when measured at center of bubble
-        const baseAlongPathLength = 20; // and when measured along the circumference of speech bubble
+        const baseAlongPathLength = 20; // and when measured along the outline of a bubble
 
         // We want to make two bezier curves, basically from the tip to a bit either side
         // of the root, and passing near mid.
         // It's a bit nontrivial to get these to look good. The standard is higher for
         // speech bubbles, which are by far the most common.
 
-        // First we want to find a starting point for the tail. In general this is
-        // the center of the content box.
+        // First we want to find a starting point for the tail. By default this is
+        // the center of the content box. A tail that starts there has already lost much of
+        // its width where it comes out of the bubble, so we avoid that where we can.
         let baseOfTail = this.root;
-        let doingSpeechBubble = this.bubble && this.bubble.getFullSpec().style === "speech";
-        if (doingSpeechBubble) {
+        let startsAtOutline = this.canStartAtOutline();
+        if (startsAtOutline) {
             // We're going to make the base of the tail a point on the bubble itself,
             // from which we will eventually calculate a fixed distance along the
             // circumfererence to get the actual start and end points for the tail.
@@ -71,23 +75,23 @@ export class ArcTail extends CurveTail {
                 intersections.sort((a, b) => a.curveOffset - b.curveOffset);
                 baseOfTail = intersections[0].point;
             } else {
-                console.assert(false, "speech bubble outline should be a path or a group with second element path");
-                doingSpeechBubble = false; // fall back to default mode.
+                console.assert(false, "bubble outline should be a path or a group with second element path");
+                startsAtOutline = false; // fall back to default mode.
             }
         }
 
         const angleBaseTip = this.tip.subtract(baseOfTail).angle;
         // This is a starting point for figuring out how wide the tail should be
         // at its midpoint. Various things adjust it.
-        let midPointWidth = tailWidth / 2; // default for non-speech
+        let midPointWidth = tailWidth / 2; // default for a tail that starts at the center
         // make an extra curve where the short side of the tail meets the bubble.
-        // Only applies to speech, but used in a couple of places.
+        // Only applies to a tail that starts at the outline, but used in a couple of places.
         let puckerShortLeg = false;
 
         // Figure out where the tail starts and ends...the 'base' of the 'triangle'.
         let begin: paper.Point; // where the tail path starts
         let end: paper.Point; // where it ends
-        if (doingSpeechBubble) {
+        if (startsAtOutline) {
             // we want to move along the bubble curve a specified distance
             const bubblePath = this.getBubblePath();
             const offset = bubblePath.getOffsetOf(baseOfTail);
@@ -110,7 +114,7 @@ export class ArcTail extends CurveTail {
             puckerShortLeg = baseToMid.length > baseAlongPathLength * 0.5;
             midPointWidth = baseAlongPathLength * (puckerShortLeg ? 0.25 : 0.3);
         } else {
-            // For most bubble shapes, we want to make the base of the tail a line of length tailWidth
+            // Otherwise, we want to make the base of the tail a line of length tailWidth
             // at right angles to the line from root to mid centered at root.
             const angleBase = this.mid.subtract(this.root).angle;
             const deltaBase = new paper.Point(0, 0);
@@ -244,6 +248,23 @@ export class ArcTail extends CurveTail {
                 Comical.setItemOnClick(this.pathstroke, this.clickAction);
             }
         }
+    }
+
+    // True if the base of the tail can be a piece of the bubble's outline.
+    private canStartAtOutline(): boolean {
+        // The outline is missing while a shape that comes from an SVG is still loading.
+        if (!this.bubble || !this.bubble.outline) {
+            return false;
+        }
+        const style = this.bubble.getStyle();
+        if (style === "speech") {
+            return true;
+        }
+        // The other styles start a joiner at the center, because its one width, all the way from
+        // bubble to bubble, is worked out from where it starts.
+        // They also do so when mid is inside the outline: a tail that went from the outline in to mid
+        // and out again would be only as wide at the outline as it is at mid.
+        return !this.spec.joiner && !stylesWithSpikyOutline.includes(style) && !this.getBubblePath().contains(this.mid);
     }
 
     getBubblePath(): paper.Path {
